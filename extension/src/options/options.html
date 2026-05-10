@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PII Detection — Settings</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f1115;
+        --surface: #161920;
+        --surface-2: #1c2029;
+        --surface-3: #232833;
+        --border: #262a35;
+        --text: #e6e8ee;
+        --text-dim: #8b93a7;
+        --accent: #7c9cff;
+        --accent-2: #a48bff;
+        --success: #4ade80;
+        --warn: #fbbf24;
+        --danger: #f87171;
+        --radius: 12px;
+        --radius-sm: 8px;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f7f8fa;
+          --surface: #ffffff;
+          --surface-2: #f3f4f8;
+          --surface-3: #eceff4;
+          --border: #e5e7eb;
+          --text: #12141a;
+          --text-dim: #5e6478;
+          --accent: #4f6dff;
+          --accent-2: #7c56f3;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+          system-ui, sans-serif;
+        min-height: 100vh;
+        padding: 32px 20px 80px;
+        line-height: 1.5;
+        font-size: 14px;
+      }
+
+      .container {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+
+      /* ---- Header ---- */
+      .hdr {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+      .hdr-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 700;
+        font-size: 20px;
+      }
+      .hdr h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .hdr p {
+        margin: 2px 0 0;
+        color: var(--text-dim);
+        font-size: 13px;
+      }
+
+      /* ---- Section card ---- */
+      section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px 20px;
+        margin-bottom: 14px;
+      }
+      section h2 {
+        margin: 0 0 4px;
+        font-size: 15px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      section .desc-top {
+        color: var(--text-dim);
+        font-size: 13px;
+        margin: 0 0 14px;
+      }
+      .section-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: var(--surface-3);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        color: var(--accent);
+      }
+
+      /* ---- Toggle switch ---- */
+      .toggle-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 10px 0;
+        border-top: 1px solid var(--border);
+      }
+      .toggle-row:first-of-type { border-top: 0; padding-top: 2px; }
+      .toggle-row .label {
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--text);
+      }
+      .toggle-row .desc {
+        font-size: 12px;
+        color: var(--text-dim);
+        margin-top: 2px;
+        max-width: 480px;
+      }
+
+      .switch {
+        position: relative;
+        width: 38px;
+        height: 22px;
+        flex-shrink: 0;
+        margin-top: 2px;
+      }
+      .switch input {
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        cursor: pointer;
+      }
+      .switch input:disabled { cursor: not-allowed; }
+      .switch .track {
+        position: absolute;
+        inset: 0;
+        background: var(--surface-3);
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        transition: background 150ms ease, border-color 150ms ease;
+      }
+      .switch .thumb {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--text-dim);
+        transition: transform 160ms ease, background 160ms ease;
+      }
+      .switch input:checked ~ .track {
+        background: color-mix(in oklab, var(--accent) 35%, transparent);
+        border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+      }
+      .switch input:checked ~ .thumb {
+        transform: translateX(16px);
+        background: var(--accent);
+      }
+      .switch input:disabled ~ .track { opacity: 0.5; }
+
+      /* ---- Category grid ---- */
+      .categories {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: border-color 120ms ease, background 120ms ease;
+      }
+      .chip:hover { border-color: color-mix(in oklab, var(--border) 50%, var(--text)); }
+      .chip input {
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border: 1.5px solid var(--text-dim);
+        background: transparent;
+        cursor: pointer;
+        position: relative;
+        transition: background 120ms ease, border-color 120ms ease;
+      }
+      .chip input:checked {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .chip input:checked::after {
+        content: '';
+        position: absolute;
+        left: 4px;
+        top: 1px;
+        width: 5px;
+        height: 9px;
+        border: solid #fff;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+      }
+      .chip span {
+        font-size: 13px;
+        text-transform: capitalize;
+      }
+
+      /* ---- Radio groups (operating point, mask char) ---- */
+      .radio-group {
+        display: grid;
+        gap: 8px;
+      }
+      .radio-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px 14px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: border-color 120ms ease, background 120ms ease;
+      }
+      .radio-card:hover { border-color: color-mix(in oklab, var(--border) 50%, var(--text)); }
+      .radio-card:has(input:checked) {
+        border-color: var(--accent);
+        background: color-mix(in oklab, var(--accent) 6%, var(--surface));
+      }
+      .radio-card input {
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1.5px solid var(--text-dim);
+        background: transparent;
+        cursor: pointer;
+        margin: 2px 0 0;
+        position: relative;
+        transition: border-color 120ms ease;
+        flex-shrink: 0;
+      }
+      .radio-card input:checked {
+        border-color: var(--accent);
+      }
+      .radio-card input:checked::after {
+        content: '';
+        position: absolute;
+        inset: 3px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .radio-card .title {
+        font-size: 13.5px;
+        font-weight: 500;
+      }
+      .radio-card .sub {
+        font-size: 12px;
+        color: var(--text-dim);
+        margin-top: 2px;
+      }
+
+      /* ---- Inline mask-char chips ---- */
+      .pill-row { display: flex; gap: 8px; margin-top: 8px; }
+      .pill {
+        padding: 6px 12px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 120ms ease;
+        position: relative;
+      }
+      .pill:has(input:checked) {
+        background: color-mix(in oklab, var(--accent) 18%, var(--surface));
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .pill input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* ---- Buttons ---- */
+      button {
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        padding: 8px 16px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: background 120ms ease, border-color 120ms ease,
+          transform 60ms ease;
+      }
+      button:active:not([disabled]) { transform: translateY(1px); }
+      .btn-primary {
+        background: linear-gradient(180deg, var(--accent),
+          color-mix(in oklab, var(--accent) 85%, #000));
+        border: 1px solid transparent;
+        color: #fff;
+      }
+      .btn-primary:hover:not([disabled]) {
+        background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 92%, #fff),
+          var(--accent));
+      }
+      .btn-secondary {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .btn-secondary:hover:not([disabled]) {
+        background: var(--surface-3);
+      }
+
+      /* ---- Text input ---- */
+      input[type="url"], input[type="text"], input[type="email"] {
+        width: 100%;
+        padding: 9px 12px;
+        background: var(--surface-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        font-family: inherit;
+        font-size: 13px;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
+      }
+      input[type="url"]:focus, input[type="text"]:focus, input[type="email"]:focus {
+        outline: 0;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
+      }
+
+      /* ---- Auth / status pills ---- */
+      .auth-state {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        margin-bottom: 12px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--text-dim);
+      }
+      .dot.on { background: var(--success); box-shadow: 0 0 0 3px rgba(74,222,128,0.15); }
+
+      /* ---- Policy table ---- */
+      .status-msg {
+        font-size: 12.5px;
+        color: var(--text-dim);
+        padding: 10px 0 0;
+      }
+      .status-msg.err { color: var(--danger); }
+      .status-msg.ok { color: var(--success); }
+      .table-wrap {
+        margin-top: 12px;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+      th, td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        background: var(--surface-2);
+        font-weight: 600;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        font-size: 10.5px;
+        letter-spacing: 0.06em;
+      }
+      tbody tr:last-child td { border-bottom: 0; }
+      td code {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        background: var(--surface-2);
+        padding: 1px 6px;
+        border-radius: 4px;
+      }
+      .trigger-badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--surface-3);
+        color: var(--text-dim);
+      }
+
+      code.kbd {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-bottom-width: 2px;
+        padding: 1px 6px;
+        border-radius: 5px;
+      }
+
+      .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .btn-row { display: flex; gap: 10px; }
+
+      @media (max-width: 560px) {
+        body { padding: 18px 12px 60px; }
+        .categories { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="hdr">
+        <div class="hdr-icon" aria-hidden="true">P</div>
+        <div>
+          <h1>PII Detection</h1>
+          <p>Settings &middot; runs locally in your browser</p>
+        </div>
+      </div>
+
+      <!-- Account -->
+      <section id="section-auth">
+        <h2><span class="section-icon">◉</span>Account</h2>
+        <div class="auth-state">
+          <span class="dot" id="auth-dot"></span>
+          <span id="auth-status">Not signed in</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="signin-btn" type="button">Sign in</button>
+          <button class="btn-secondary" id="signout-btn" type="button">Sign out</button>
+        </div>
+      </section>
+
+      <!-- Categories -->
+      <section id="section-categories">
+        <h2><span class="section-icon">◇</span>PII categories</h2>
+        <p class="desc-top">Pick which category of PII the model should detect.</p>
+        <div class="categories" id="categories-list"></div>
+      </section>
+
+      <!-- Operating point -->
+      <section id="section-operating-point">
+        <h2><span class="section-icon">◊</span>Operating point</h2>
+        <p class="desc-top">Precision vs. recall tradeoff. The bias is applied to the model's Viterbi decoder.</p>
+        <div class="radio-group">
+          <label class="radio-card">
+            <input type="radio" name="operatingPoint" value="high_precision" />
+            <div>
+              <div class="title">High precision</div>
+              <div class="sub">Fewer false positives. May miss some PII.</div>
+            </div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="operatingPoint" value="balanced" />
+            <div>
+              <div class="title">Balanced <span class="trigger-badge">default</span></div>
+              <div class="sub">The middle ground for most pages.</div>
+            </div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="operatingPoint" value="high_recall" />
+            <div>
+              <div class="title">High recall</div>
+              <div class="sub">Catches more PII. Expect more false positives.</div>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <!-- Redaction -->
+      <section id="section-redaction">
+        <h2><span class="section-icon">◐</span>Redaction</h2>
+        <p class="desc-top">When enabled, the extension masks detected spans in the DOM. All local — nothing is sent off your machine from the redaction path.</p>
+
+        <div class="toggle-row">
+          <div>
+            <div class="label">Redact detected PII</div>
+            <div class="desc">Replace each character of a finding with the mask character, length-preserving.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="redaction-enabled" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </label>
+        </div>
+
+        <div style="padding-top: 12px">
+          <div class="label" style="margin-bottom: 6px">Mask character</div>
+          <div class="pill-row">
+            <label class="pill">
+              <input type="radio" name="maskingCharacter" value="*" />
+              <span>*</span>
+            </label>
+            <label class="pill">
+              <input type="radio" name="maskingCharacter" value="?" />
+              <span>?</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="label">Also redact input fields</div>
+            <div class="desc">Opt-in for masking <code class="kbd">&lt;input&gt;</code>, <code class="kbd">&lt;textarea&gt;</code>, and <code class="kbd">contenteditable</code> elements.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="also-redact-inputs" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Scan triggers -->
+      <section id="section-triggers">
+        <h2><span class="section-icon">◈</span>Scan triggers</h2>
+        <p class="desc-top">Pick which browser events start a scan. Manual triggers always run.</p>
+
+        <div class="toggle-row">
+          <div>
+            <div class="label">Toolbar icon click <span class="trigger-badge">always</span></div>
+            <div class="desc">Clicking the extension icon always scans the active tab.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="trigger-icon_click" checked disabled />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="label">Enter key inside an editable field</div>
+            <div class="desc">Scans the field's content when you press <code class="kbd">Enter</code>.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="trigger-enter_key" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="label">"Scan for PII" context menu</div>
+            <div class="desc">Adds a right-click menu item.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="trigger-context_menu" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="label">Keyboard shortcut</div>
+            <div class="desc">Default <code class="kbd">Ctrl/Cmd + Shift + P</code>. Rebind at <code class="kbd">chrome://extensions/shortcuts</code>.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="trigger-keyboard_shortcut" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="label">Form submit</div>
+            <div class="desc">Scans all editable fields inside a <code class="kbd">&lt;form&gt;</code> on submit.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="trigger-form_submit" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Upload -->
+      <section id="section-upload">
+        <h2><span class="section-icon">↑</span>Upload</h2>
+        <p class="desc-top">Control whether findings leave the browser.</p>
+
+        <div class="toggle-row">
+          <div>
+            <div class="label">Automatically upload findings</div>
+            <div class="desc">Serialize to Parquet and ship to S3 after each scan. Queued locally if you're offline.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="upload-auto" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="label">Enable background scanning</div>
+            <div class="desc">Auto-scan based on your organization's per-URL policies. When off, only manual triggers run.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="upload-background-scan" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Model -->
+      <section id="section-model">
+        <h2><span class="section-icon">◉</span>Model</h2>
+        <p class="desc-top">
+          Pick which Privacy Filter variant runs locally in your browser.
+          The fine-tuned model adds the <code class="kbd">aws_credentials</code>
+          category produced by the SageMaker notebook.
+        </p>
+        <div class="radio-group">
+          <label class="radio-card">
+            <input type="radio" name="modelSource" value="default" />
+            <div>
+              <div class="title">
+                Default <span class="trigger-badge">openai/privacy-filter</span>
+              </div>
+              <div class="sub">
+                1.4B params, 8 base PII categories, INT4 quantized (~900 MB).
+                Downloaded from Hugging Face Hub on first use.
+              </div>
+            </div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="modelSource" value="finetuned" />
+            <div>
+              <div class="title">
+                Fine-tuned (CloudFront) <span class="trigger-badge">9 categories</span>
+              </div>
+              <div class="sub">
+                Your SageMaker-exported model, hosted behind a private
+                CloudFront distribution authenticated with your Cognito
+                session. FP16 (~2.7 GB). Served from the nearest edge
+                location for faster downloads.
+              </div>
+            </div>
+          </label>
+        </div>
+        <div class="status-msg" style="margin-top: 12px">
+          The distribution URL is baked in at build time
+          (<code class="kbd">VITE_MODEL_CLOUDFRONT_DOMAIN</code>). Signed
+          cookies are minted on demand via the Cognito-authenticated
+          signer API.
+        </div>
+
+        <div class="btn-row" style="margin-top: 14px">
+          <button class="btn-secondary" id="model-test-btn" type="button">
+            Test connectivity
+          </button>
+        </div>
+        <div class="status-msg" id="model-test-summary" style="display: none; margin-top: 8px"></div>
+        <div class="table-wrap" id="model-test-wrap" style="display: none; margin-top: 10px">
+          <table id="model-test-table">
+            <thead>
+              <tr>
+                <th>Check</th>
+                <th>Result</th>
+                <th>Detail</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="model-test-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Test page -->
+      <section id="section-demo">
+        <h2><span class="section-icon">↗</span>Test page</h2>
+        <p class="desc-top">
+          Paste a link-mint endpoint (e.g. the <code class="kbd">/demo-link</code> URL
+          from the CDK stack). The extension sends a <code class="kbd">GET</code>
+          with your Cognito ID token and opens the returned URL in a new tab.
+        </p>
+        <input
+          type="url"
+          id="demo-url"
+          placeholder="https://<api-id>.execute-api.<region>.amazonaws.com/prod/demo-link"
+        />
+        <div class="btn-row" style="margin-top: 12px">
+          <button class="btn-primary" id="demo-open-btn" type="button">Open test page</button>
+        </div>
+        <div class="status-msg" id="demo-status"></div>
+      </section>
+
+      <!-- Org policies -->
+      <section id="section-policies">
+        <h2><span class="section-icon">⚐</span>Org scan policies</h2>
+        <p class="desc-top">
+          Read-only view of the policies your organization has configured in DynamoDB.
+        </p>
+        <div class="btn-row">
+          <button class="btn-secondary" id="load-policies-btn" type="button">Load policies</button>
+        </div>
+        <div class="status-msg" id="policies-status" style="display: none"></div>
+        <div class="table-wrap" id="policies-table-wrap" style="display: none">
+          <table id="policies-table">
+            <thead>
+              <tr>
+                <th>URL pattern</th>
+                <th>Trigger</th>
+                <th>Enabled</th>
+                <th>Details</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody id="policies-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="./options.ts"></script>
+  </body>
+</html>

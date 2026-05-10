@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "PII Detection",
+  "version": "0.1.0",
+  "description": "Detect PII on web pages locally using openai/privacy-filter via Transformers.js; optionally upload findings to S3.",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "identity",
+    "notifications",
+    "contextMenus",
+    "offscreen",
+    "scripting",
+    "cookies"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://*/*",
+    "https://*.cloudfront.net/*"
+  ],
+  "background": {
+    "service_worker": "src/background/service-worker.ts",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Scan page for PII",
+    "default_popup": "src/popup/popup.html"
+  },
+  "options_page": "src/options/options.html",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content/content-script.ts"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "commands": {
+    "scan_pii": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+P",
+        "mac": "Command+Shift+P"
+      },
+      "description": "Scan the active tab for PII"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["assets/model/*", "assets/ort-wasm-*", "assets/*.mjs", "assets/*.wasm"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "content_security_policy": {
+    "//": "Populated at build time from .env (VITE_COGNITO_DOMAIN). See vite.config.ts.",
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://*.xethub.hf.co https://cdn-lfs.hf.co https://cdn-lfs-us-1.hf.co https://cdn-lfs-eu-1.hf.co https://__COGNITO_DOMAIN__ https://cognito-identity.__AWS_REGION__.amazonaws.com https://cognito-idp.__AWS_REGION__.amazonaws.com https://*.s3.__AWS_REGION__.amazonaws.com https://s3.__AWS_REGION__.amazonaws.com https://*.execute-api.__AWS_REGION__.amazonaws.com https://*.cloudfront.net;"
+  }
+}

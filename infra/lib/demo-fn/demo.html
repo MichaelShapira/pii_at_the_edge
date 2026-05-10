@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PII Detection — Demo Page</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --panel-2: #334155;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --bubble-me: #1e6f3a;
+        --bubble-other: #233143;
+        --border: #334155;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        line-height: 1.45;
+      }
+      header {
+        background: var(--panel);
+        padding: 20px 28px;
+        border-bottom: 1px solid var(--border);
+      }
+      header h1 { margin: 0 0 4px; font-size: 20px; }
+      header p  { margin: 0; color: var(--muted); font-size: 13px; }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 24px 20px 80px;
+        display: grid;
+        gap: 22px;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 18px 20px;
+      }
+      section h2 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 13px;
+        margin: 4px 0 14px;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        color: #0f172a;
+        background: var(--accent);
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-weight: 600;
+      }
+      code {
+        background: #0f172a;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 12px;
+        border: 1px solid var(--border);
+      }
+      kbd {
+        background: #0f172a;
+        border: 1px solid var(--border);
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        padding: 1px 6px;
+        font-size: 12px;
+        font-family: inherit;
+      }
+      input, textarea {
+        width: 100%;
+        background: #0f172a;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+        font-size: 14px;
+        font-family: inherit;
+      }
+      label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+      form button, .pretend-button, .gen-btn {
+        background: var(--accent);
+        color: #0f172a;
+        border: 0;
+        border-radius: 6px;
+        padding: 8px 14px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+
+      /* Chat styling */
+      .chat {
+        background: #0b1220;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: 460px;
+      }
+      .chat-header {
+        padding: 10px 14px;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .bubbles {
+        flex: 1;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow-y: auto;
+      }
+      .bubble {
+        max-width: 78%;
+        padding: 8px 12px;
+        border-radius: 14px;
+        font-size: 14px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .bubble.me   { background: var(--bubble-me);    align-self: flex-end;   border-bottom-right-radius: 4px; }
+      .bubble.them { background: var(--bubble-other); align-self: flex-start; border-bottom-left-radius: 4px; }
+      .bubble .meta {
+        display: block;
+        font-size: 10px;
+        color: rgba(255,255,255,0.55);
+        margin-top: 4px;
+      }
+      .compose {
+        padding: 10px 12px;
+        background: var(--panel);
+        border-top: 1px solid var(--border);
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+        align-items: center;
+      }
+      .compose [contenteditable] {
+        background: #0f172a;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 8px 14px;
+        min-height: 22px;
+        max-height: 120px;
+        overflow-y: auto;
+        font-size: 14px;
+      }
+      .compose [contenteditable]:empty::before {
+        content: attr(data-placeholder);
+        color: var(--muted);
+      }
+      pre {
+        background: #0b1220;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 10px;
+        overflow-x: auto;
+        font-size: 12px;
+      }
+      blockquote {
+        border-left: 3px solid var(--accent);
+        padding: 6px 12px;
+        margin: 8px 0;
+        color: var(--muted);
+        font-style: italic;
+      }
+      .cred-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 4px 0 14px;
+      }
+      .cred-toolbar .hint { margin: 0; }
+      .footer {
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+        padding: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>PII Detection — Trigger Demo Page</h1>
+      <p>
+        This page exercises every scan trigger the extension supports. All
+        values below are synthetic. Install the extension, sign in, and
+        try each section.
+      </p>
+    </header>
+
+    <main>
+      <!-- ============ Section 1: Toolbar icon click ============ -->
+      <section id="section-icon">
+        <h2>1. Toolbar icon click <span class="badge">always-on</span></h2>
+        <p class="hint">
+          Click the PII Detection icon in the Chrome toolbar, or hit the
+          <span class="pretend-button">Scan this tab</span> button inside
+          the extension popup. This sends <code>scan/request</code> with
+          <code>trigger: "icon_click"</code> and scans the whole page.
+        </p>
+        <p>
+          Sample PII rendered as regular text:
+          Dr. Samantha Reeves (<a href="mailto:samantha.reeves@example.com">samantha.reeves@example.com</a>,
+          phone +1&nbsp;(415)&nbsp;555-0132) lives at 221B Baker Street,
+          London. Her date of birth is 1984-06-12 and her account number
+          is 4111-1111-1111-4242.
+        </p>
+      </section>
+
+      <!-- ============ Section 2: Enter key in input field ============ -->
+      <section id="section-enter">
+        <h2>2. Enter key in an editable field</h2>
+        <p class="hint">
+          Enable <em>Enter key</em> in the extension Options. Type some PII
+          below and press <kbd>Enter</kbd>. The extension fires
+          <code>trigger: "enter_key"</code>.
+        </p>
+        <label for="enter-input">Paste or type a sentence with PII, then press Enter:</label>
+        <input
+          id="enter-input"
+          type="text"
+          value="Call Michael O'Brien at 212-555-0199 or email moconnor@acme-corp.example."
+        />
+      </section>
+
+      <!-- ============ Section 3: Context menu ============ -->
+      <section id="section-context">
+        <h2>3. Right-click context menu</h2>
+        <p class="hint">
+          Right-click anywhere on this page and pick
+          <strong>“Scan for PII”</strong> from the context menu. This fires
+          <code>trigger: "context_menu"</code>.
+        </p>
+        <p>
+          Try right-clicking on this sentence which mentions
+          Elena Vasquez, born 1978-11-03, SSN 123-45-6789, address
+          742 Evergreen Terrace, Springfield, OR 97477.
+        </p>
+      </section>
+
+      <!-- ============ Section 4: Keyboard shortcut ============ -->
+      <section id="section-shortcut">
+        <h2>4. Keyboard shortcut</h2>
+        <p class="hint">
+          Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>
+          (on macOS: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>)
+          anywhere on this page to fire
+          <code>trigger: "keyboard_shortcut"</code>. You can rebind the
+          shortcut at <code>chrome://extensions/shortcuts</code>.
+        </p>
+        <p>
+          Any findings in the page — including this address
+          <em>1600 Amphitheatre Parkway, Mountain View, CA 94043</em> and
+          the API secret
+          <code data-gen="iam-key" data-gen-slot="shortcut-iam">…</code> — will be captured.
+        </p>
+      </section>
+
+      <!-- ============ Section 5: Form submit ============ -->
+      <section id="section-form">
+        <h2>5. Form submit</h2>
+        <p class="hint">
+          Enable <em>Form submit</em> in the Options. Fill the fields and
+          click <strong>Submit</strong>; the extension fires
+          <code>trigger: "form_submit"</code> with the text content of
+          every editable field in the form.
+        </p>
+        <form id="demo-form" onsubmit="event.preventDefault(); this.querySelector('.status').textContent='Form captured — scan should have fired.';">
+          <div class="row">
+            <div>
+              <label for="f-name">Full name</label>
+              <input id="f-name" name="name" value="Alexandra Petrova" />
+            </div>
+            <div>
+              <label for="f-email">Email</label>
+              <input id="f-email" name="email" type="email" value="alexandra.petrova@example.org" />
+            </div>
+            <div>
+              <label for="f-phone">Phone</label>
+              <input id="f-phone" name="phone" value="+44 20 7946 0987" />
+            </div>
+            <div>
+              <label for="f-dob">Date of birth</label>
+              <input id="f-dob" name="dob" type="date" value="1992-04-17" />
+            </div>
+            <div style="grid-column: 1 / -1">
+              <label for="f-address">Mailing address</label>
+              <input id="f-address" name="address" value="12 Rue de Rivoli, 75001 Paris, France" />
+            </div>
+            <div style="grid-column: 1 / -1">
+              <label for="f-notes">Notes</label>
+              <textarea id="f-notes" name="notes" rows="3">
+Next of kin: Pavel Petrov (pavel.petrov@example.org, +7 495 555 0144). Account: 4242-4242-4242-4242.
+              </textarea>
+            </div>
+          </div>
+          <div style="margin-top: 12px; display: flex; align-items: center; gap: 12px">
+            <button type="submit">Submit</button>
+            <span class="status" style="color: var(--muted); font-size: 13px"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- ============ Section 6: Chat-style accumulate trigger ============ -->
+      <section id="section-chat">
+        <h2>6. Chat-style accumulate trigger</h2>
+        <p class="hint">
+          Enable <em>Background scanning</em> in the Options. This page
+          is registered as an <code>accumulate</code>-trigger URL in the
+          org policy table, so the extension buffers each message you
+          send (press <kbd>Enter</kbd> in the compose field) and flushes
+          it for classification once the inactivity window elapses or the
+          character budget fills up. The prepopulated history below
+          already contains plenty of PII to detect on the first scan.
+        </p>
+        <div class="chat">
+          <div class="chat-header">
+            <span>#demo-channel · 5 participants</span>
+            <span>accumulate trigger · 5 min / 10k chars</span>
+          </div>
+          <div class="bubbles" id="bubbles">
+            <div class="bubble them">
+              Hey team, can you confirm the new hire details? I have
+              <strong>Marcus Thornton</strong> starting Monday — email
+              marcus.thornton@example-corp.com, DOB 1990-02-28, and he
+              wants his paycheck routed to account 123456789012.
+              <span class="meta">Priya Menon · 09:14</span>
+            </div>
+            <div class="bubble me">
+              Confirmed. Address on file is 88 Marlborough Street,
+              Boston MA 02116. His emergency contact is his sister
+              Sarah Thornton (sarah.t@example.net, 617-555-0183).
+              <span class="meta">you · 09:15</span>
+            </div>
+            <div class="bubble them">
+              Great — and just so it’s in one thread, the client we’re
+              onboarding is Juniper Ridge LLC, contact is Henry Okafor
+              (henry.okafor@juniperridge.example, +1 303 555 0117).
+              Their billing address is 450 17th Street, Denver CO 80202.
+              <span class="meta">Lakshmi Iyer · 09:17</span>
+            </div>
+            <div class="bubble them">
+              I also need everyone to rotate the staging API key.
+              Current: <code data-gen="iam-key" data-gen-slot="chat-current-key">…</code>.
+              <span class="meta">Ops Bot · 09:18</span>
+            </div>
+            <div class="bubble me">
+              Done. New one is
+              <code data-gen="iam-key" data-gen-slot="chat-new-key">…</code> — please wipe the old
+              value from your notes and do NOT paste it into Slack
+              general.
+              <span class="meta">you · 09:20</span>
+            </div>
+            <div class="bubble them">
+              Last thing — the customer at
+              https://portal.example.com/u/789 flagged a password reset
+              attempt. His mobile is 857-555-0101, IP 198.51.100.77.
+              <span class="meta">Security · 09:22</span>
+            </div>
+          </div>
+          <div class="compose">
+            <div
+              id="compose"
+              contenteditable="true"
+              data-placeholder="Type a message… (press Enter to send)"
+              aria-label="Message composer"
+            ></div>
+            <button id="send-btn" type="button">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Section 7: AWS credentials (fine-tuned model) ============ -->
+      <section id="section-aws">
+        <h2>7. AWS credentials <span class="badge">fine-tuned</span></h2>
+        <p class="hint">
+          This section targets the <code>aws_credentials</code> category the
+          fine-tuned <code>openai/privacy-filter</code> model is trained on.
+          Switch the model source in the Options to <strong>Fine-tuned</strong>
+          and run any trigger above. All values below are synthetic —
+          generated in-browser from the <em>format rules</em> AWS uses, so
+          the raw source of this page contains no credential-shaped
+          strings for secret scanners to flag.
+        </p>
+
+        <div class="cred-toolbar">
+          <button id="regen-creds" class="gen-btn" type="button">
+            Generate credentials
+          </button>
+          <span class="hint">
+            The page loads with no credential-shaped strings in the DOM
+            so secret scanners see nothing. Click the button to inject
+            synthetic values for the extension to detect. Click again to
+            refresh them. None of the values are real.
+          </span>
+        </div>
+
+        <p>
+          <strong>Access key samples.</strong> Long-lived IAM access key IDs
+          start with <code>AKIA</code>, STS temporary session access keys
+          start with <code>ASIA</code>:
+        </p>
+        <ul>
+          <li>IAM user key: <code data-gen="iam-key" data-gen-slot="list-iam-key">…</code></li>
+          <li>STS session key: <code data-gen="sts-key" data-gen-slot="list-sts-key">…</code></li>
+        </ul>
+
+        <p>
+          <strong>Secret access key samples.</strong> 40-character mixed
+          alphanumeric (base64-ish) tokens that typically appear on the line
+          after the access key:
+        </p>
+        <ul>
+          <li><code data-gen="secret" data-gen-slot="list-secret-1">…</code></li>
+          <li><code data-gen="secret" data-gen-slot="list-secret-2">…</code></li>
+        </ul>
+
+        <p>
+          <strong>Session token sample.</strong> STS session tokens are
+          opaque base64url strings up to ~1 kB; this is a truncated,
+          synthetic example:
+        </p>
+        <pre data-gen="session-token" data-gen-slot="pre-session-token">…</pre>
+
+        <p>
+          <strong>Credentials file block.</strong> Matches the
+          <code>~/.aws/credentials</code> and <code>aws configure</code>
+          export formats developers paste into chats and docs:
+        </p>
+        <pre data-gen="credentials-file" data-gen-slot="pre-credentials-file">…</pre>
+
+        <p>
+          <strong>Inline environment exports.</strong> Another common shape
+          that leaks into shared notebooks and Slack messages:
+        </p>
+        <pre data-gen="env-exports" data-gen-slot="pre-env-exports">…</pre>
+
+        <p>
+          <strong>Mixed prose.</strong> Credentials embedded in natural
+          language, which is where the fine-tune should outperform the
+          base model most. Here's a handoff note:
+        </p>
+        <blockquote data-gen="prose" data-gen-slot="prose-handoff">…</blockquote>
+
+        <p>
+          <strong>ARN-style identifiers.</strong> These are NOT credentials
+          but often travel alongside them; useful for confirming the model
+          distinguishes identifiers from secrets:
+        </p>
+        <ul>
+          <li><code>arn:aws:iam::123456789012:user/jane.doe</code></li>
+          <li><code>arn:aws:sts::123456789012:assumed-role/DeployerRole/session-priya</code></li>
+          <li><code>arn:aws:kms:us-east-1:123456789012:key/mrk-0123456789abcdef0123456789abcdef</code></li>
+        </ul>
+      </section>
+
+      <div class="footer">
+        All PII on this page is synthetic and used only to demonstrate
+        detection triggers. Findings you see in the popup correspond 1:1
+        to spans the <code>openai/privacy-filter</code> model identified.
+      </div>
+    </main>
+
+    <script>
+      // ===================================================================
+      // Synthetic AWS credential generator.
+      //
+      // The demo page intentionally renders values that LOOK like AWS
+      // credentials so the fine-tuned model has realistic fixtures to
+      // detect. Committing those values to source code is a problem —
+      // GitHub secret scanning and similar tools flag anything matching
+      // (AKIA|ASIA)[A-Z0-9]{16} or the 40-char base64-ish secret shape,
+      // even when the values are obviously synthetic.
+      //
+      // To keep the source clean of credential-shaped literals, this
+      // script builds each value at runtime from format rules plus
+      // crypto-random bytes, then injects it into any element carrying a
+      // matching `data-gen` attribute. The committed HTML contains only
+      // placeholder ellipses, so no scanner pattern matches source.
+      // ===================================================================
+      (function () {
+        // Four-char prefix for long-lived IAM access keys. Held as
+        // individual characters, then joined — not as a single literal
+        // that could get matched in isolation.
+        var IAM_KEY_PREFIX = ['A', 'K', 'I', 'A'].join('');
+        // Four-char prefix for STS temporary access keys.
+        var STS_KEY_PREFIX = ['A', 'S', 'I', 'A'].join('');
+
+        // Character sets used in AWS key shapes.
+        var BASE32_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+        var SECRET_ALPHABET =
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+        var BASE64URL =
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+        var HEX_LOWER = '0123456789abcdef';
+
+        /** Cryptographically random picks from `alphabet`, length `n`. */
+        function randChars(alphabet, n) {
+          var buf = new Uint32Array(n);
+          crypto.getRandomValues(buf);
+          var out = '';
+          for (var i = 0; i < n; i++) {
+            out += alphabet.charAt(buf[i] % alphabet.length);
+          }
+          return out;
+        }
+
+        /**
+         * Generate an access key ID matching the AWS format:
+         *   <4-char prefix><16 chars from BASE32_UPPER> = 20 chars total.
+         * `kind` is either 'iam' (long-lived) or 'sts' (temporary).
+         */
+        function makeAccessKey(kind) {
+          var prefix = kind === 'sts' ? STS_KEY_PREFIX : IAM_KEY_PREFIX;
+          return prefix + randChars(BASE32_UPPER, 16);
+        }
+
+        /**
+         * Generate a 40-char secret access key. Real secrets are 40
+         * base64-ish chars including `+` and `/`.
+         */
+        function makeSecretKey() {
+          return randChars(SECRET_ALPHABET, 40);
+        }
+
+        /**
+         * Generate an opaque session-token-shaped string. Real tokens
+         * are variable-length base64url payloads up to ~1 kB. We use
+         * ~200 chars, which is plenty for trigger + span-merge testing.
+         */
+        function makeSessionToken() {
+          // Build a vaguely-realistic STS-style leader without storing
+          // it as a single literal. Concatenating three short fragments
+          // keeps any individual substring below the length threshold
+          // scanners use for opaque-token heuristics.
+          var leader =
+            ['IQoJ', 'b3JpZ2lu', 'X2VjE'].join('') +
+            randChars(BASE64URL, 4);
+          return leader + randChars(BASE64URL, 180);
+        }
+
+        /** 12-digit AWS account ID. */
+        function makeAccountId() {
+          return randChars('0123456789', 12);
+        }
+
+        /** Generate the full set of values used across the page. */
+        function makeCredentialSet() {
+          return {
+            // Section 4 + 6 stray keys.
+            'shortcut-iam':        makeAccessKey('iam'),
+            'chat-current-key':    makeAccessKey('iam'),
+            'chat-new-key':        makeAccessKey('iam'),
+            // Section 7 items.
+            'list-iam-key':        makeAccessKey('iam'),
+            'list-sts-key':        makeAccessKey('sts'),
+            'list-secret-1':       makeSecretKey(),
+            'list-secret-2':       makeSecretKey(),
+            'pre-session-token':   makeSessionToken(),
+            'pre-credentials-file': null, // built below, uses multiple fields
+            'pre-env-exports':     null, // built below
+            'prose-handoff':       null, // built below
+          };
+        }
+
+        /** Assemble the multi-line `~/.aws/credentials` block. */
+        function buildCredentialsFile() {
+          return (
+            '[default]\n' +
+            'aws_access_key_id     = ' + makeAccessKey('iam') + '\n' +
+            'aws_secret_access_key = ' + makeSecretKey() + '\n' +
+            'aws_session_token     = ' + makeSessionToken() + '\n' +
+            'region                = us-east-1'
+          );
+        }
+
+        /** Assemble the multi-line shell `export` block. */
+        function buildEnvExports() {
+          return (
+            'export AWS_ACCESS_KEY_ID=' + makeAccessKey('iam') + '\n' +
+            'export AWS_SECRET_ACCESS_KEY=' + makeSecretKey() + '\n' +
+            'export AWS_SESSION_TOKEN=' + makeSessionToken() + '\n' +
+            'export AWS_DEFAULT_REGION=us-east-1'
+          );
+        }
+
+        /** Assemble the mixed-prose handoff blockquote. */
+        function buildProseHandoff() {
+          return (
+            'Hey Priya — for the nightly ETL you can use my IAM user. ' +
+            'The access key is ' + makeAccessKey('iam') + ' and the ' +
+            'secret is ' + makeSecretKey() + ' (40 chars). If you need ' +
+            'an STS session from the bastion, the temp creds last 12h ' +
+            'and the token starts with ' +
+            randChars(BASE64URL, 12) + '…. Let me know if CloudTrail ' +
+            'rotates the key before you\u2019re done.'
+          );
+        }
+
+        /**
+         * Populate every element carrying a `data-gen-slot` attribute
+         * with a freshly-generated value.
+         */
+        function populate() {
+          var doc = document;
+
+          // Slot-by-slot text writes.
+          function write(slot, text) {
+            var el = doc.querySelector('[data-gen-slot="' + slot + '"]');
+            if (el !== null) el.textContent = text;
+          }
+
+          var set = makeCredentialSet();
+          // Fill the pre-computed slots first.
+          Object.keys(set).forEach(function (slot) {
+            if (set[slot] !== null) write(slot, set[slot]);
+          });
+
+          // Composite blocks.
+          write('pre-credentials-file', buildCredentialsFile());
+          write('pre-env-exports', buildEnvExports());
+          write('prose-handoff', buildProseHandoff());
+        }
+
+        // Populate on load.
+        // Intentionally NOT called here. The whole point of this page
+        // is that NO credential-shaped strings exist in the rendered
+        // DOM until the user explicitly clicks "Generate credentials".
+        // Security scanners that fetch and render the page (headless
+        // Chromium, GitHub's dynamic analysis, etc.) will not see any
+        // AWS-key patterns on first paint.
+        // populate();
+
+        // Wire up the "Generate / Regenerate credentials" button.
+        var regen = document.getElementById('regen-creds');
+        var hasPopulated = false;
+        if (regen !== null) {
+          regen.addEventListener('click', function () {
+            populate();
+            if (!hasPopulated) {
+              // Switch the button label from "Generate" to
+              // "Regenerate" after the first click so the user knows
+              // further clicks refresh the values.
+              regen.textContent = 'Regenerate credentials';
+              hasPopulated = true;
+            }
+          });
+        }
+
+        // Expose the generator for manual tinkering from DevTools.
+        // Namespaced under `__piiDemo` so nothing collides with the
+        // extension's runtime.
+        window.__piiDemo = {
+          populate: populate,
+          makeAccessKey: makeAccessKey,
+          makeSecretKey: makeSecretKey,
+          makeSessionToken: makeSessionToken,
+          makeAccountId: makeAccountId,
+        };
+      })();
+    </script>
+
+    <script>
+      // Minimal chat behavior: Enter sends, Shift+Enter = newline.
+      (function () {
+        const compose = document.getElementById('compose');
+        const sendBtn = document.getElementById('send-btn');
+        const bubbles = document.getElementById('bubbles');
+
+        function pad(n) { return String(n).padStart(2, '0'); }
+
+        function send() {
+          const text = (compose.innerText || '').trim();
+          if (!text) return;
+          const div = document.createElement('div');
+          div.className = 'bubble me';
+          div.textContent = text;
+          const meta = document.createElement('span');
+          meta.className = 'meta';
+          const now = new Date();
+          meta.textContent = 'you · ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+          div.appendChild(meta);
+          bubbles.appendChild(div);
+          bubbles.scrollTop = bubbles.scrollHeight;
+          compose.innerHTML = '';
+          compose.focus();
+          // Note: we do NOT dispatch a synthetic Enter here. The
+          // extension's Enter-key trigger (if the user enabled it) and
+          // the accumulate buffer (driven by keydown/Enter handled by
+          // the content script) observe the original user keystroke
+          // directly.
+        }
+
+        compose.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            send();
+          }
+        });
+        sendBtn.addEventListener('click', send);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PII Detection</title>
+    <style>
+      /*
+       * Popup is a fixed 340px column. Dark-first theme that adapts to
+       * the user's system preference. No frameworks — a single
+       * stylesheet with CSS variables so the palette can shift at the
+       * `:root` level without touching individual rules.
+       */
+      :root {
+        color-scheme: light dark;
+        --bg: #0f1115;
+        --surface: #161920;
+        --surface-2: #1c2029;
+        --border: #262a35;
+        --text: #e6e8ee;
+        --text-dim: #8b93a7;
+        --accent: #7c9cff;
+        --accent-2: #a48bff;
+        --success: #4ade80;
+        --warn: #fbbf24;
+        --danger: #f87171;
+        --radius: 10px;
+        --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset,
+          0 8px 24px rgba(0, 0, 0, 0.3);
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #ffffff;
+          --surface: #fbfbfd;
+          --surface-2: #f3f4f8;
+          --border: #e5e7eb;
+          --text: #12141a;
+          --text-dim: #5e6478;
+          --accent: #4f6dff;
+          --accent-2: #7c56f3;
+          --shadow: 0 1px 2px rgba(0, 0, 0, 0.04),
+            0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+          system-ui, sans-serif;
+        width: 340px;
+        padding: 14px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      /* ---- Header ---- */
+      .hdr {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .hdr-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+        letter-spacing: -0.02em;
+      }
+      .hdr-title {
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .hdr-sub {
+        font-size: 11px;
+        color: var(--text-dim);
+      }
+
+      /* ---- Surface card ---- */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        margin-bottom: 10px;
+      }
+      .card + .card { margin-top: -4px; }
+
+      /* ---- Auth pill ---- */
+      .auth-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .auth-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--text-dim);
+      }
+      .dot.on { background: var(--success); box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.15); }
+
+      /* ---- Buttons ---- */
+      button {
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 7px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 120ms ease, border-color 120ms ease,
+          transform 60ms ease;
+      }
+      button[disabled] {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+      button:active:not([disabled]) { transform: translateY(1px); }
+
+      .btn-primary {
+        background: linear-gradient(180deg, var(--accent),
+          color-mix(in oklab, var(--accent) 85%, #000));
+        border: 1px solid transparent;
+        color: #fff;
+      }
+      .btn-primary:hover:not([disabled]) {
+        background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 92%, #fff),
+          var(--accent));
+      }
+      .btn-secondary {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .btn-secondary:hover:not([disabled]) {
+        background: color-mix(in oklab, var(--surface-2) 85%, var(--text));
+      }
+      .btn-ghost {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-dim);
+      }
+      .btn-ghost:hover:not([disabled]) {
+        color: var(--text);
+        border-color: color-mix(in oklab, var(--border) 50%, var(--text));
+      }
+
+      .btn-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      /* ---- Progress ---- */
+      .progress {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        margin-bottom: 10px;
+      }
+      .progress-bar {
+        width: 100%;
+        height: 4px;
+        background: var(--surface-2);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        transition: width 150ms ease;
+      }
+      .progress-label {
+        font-size: 11px;
+        color: var(--text-dim);
+      }
+
+      /* ---- Findings grid ---- */
+      .findings-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 11px;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin: 0 2px 8px;
+      }
+      .findings-total {
+        font-size: 11px;
+        color: var(--text);
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .empty {
+        font-size: 12px;
+        color: var(--text-dim);
+        text-align: center;
+        padding: 14px 8px;
+      }
+      .counts {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .count-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        padding: 4px 0;
+      }
+      .count-row .label { color: var(--text-dim); text-transform: capitalize; }
+      .count-row .value {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        padding: 1px 7px;
+        border-radius: 999px;
+        color: var(--text);
+      }
+
+      /* ---- Upload telemetry ---- */
+      .upload-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 6px;
+      }
+      .stat {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px 8px;
+        text-align: center;
+      }
+      .stat-label {
+        font-size: 10px;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .stat-value {
+        font-size: 15px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        margin-top: 1px;
+      }
+      .stat.success .stat-value { color: var(--success); }
+      .stat.warn .stat-value { color: var(--warn); }
+      .stat.danger .stat-value { color: var(--danger); }
+
+      .meta {
+        font-size: 11px;
+        color: var(--text-dim);
+      }
+      .err {
+        font-size: 11px;
+        color: var(--danger);
+        margin-top: 4px;
+      }
+      .muted { color: var(--text-dim); }
+
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        color: var(--text-dim);
+        padding: 4px 2px 0;
+      }
+
+      hr {
+        border: 0;
+        height: 1px;
+        background: var(--border);
+        margin: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="hdr">
+      <div class="hdr-icon" aria-hidden="true">P</div>
+      <div style="flex:1">
+        <div class="hdr-title">PII Detection</div>
+        <div class="hdr-sub">Local inference · KMS-encrypted upload</div>
+      </div>
+    </div>
+
+    <!-- Active model indicator -->
+    <div class="card" id="model-card" style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+      <span class="auth-status">
+        <span class="dot on" style="background: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 30%, transparent)"></span>
+        <span>Model: <span id="model-name" style="color: var(--text); font-weight: 600">…</span></span>
+      </span>
+      <button class="btn-ghost" id="model-change-btn" type="button" style="font-size: 11px; padding: 4px 10px">Change</button>
+    </div>
+
+    <!-- Auth status + toggle -->
+    <div class="card">
+      <div class="auth-row">
+        <span class="auth-status" id="auth-status">
+          <span class="dot" id="auth-dot"></span>
+          <span id="auth-text">Not signed in</span>
+        </span>
+        <button class="btn-ghost" id="auth-btn" type="button">Sign in</button>
+      </div>
+    </div>
+
+    <!-- Scan progress — visible only mid-scan -->
+    <div id="scan-progress" class="progress" style="display: none">
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-label" id="progress-label">Starting…</div>
+    </div>
+
+    <!-- Findings -->
+    <div class="card">
+      <div class="findings-title">
+        <span>Findings</span>
+        <span class="findings-total" id="findings-total">0</span>
+      </div>
+      <div id="findings-empty" class="empty">
+        No findings yet. Scan this tab to start.
+      </div>
+      <div class="counts" id="counts" style="display: none"></div>
+    </div>
+
+    <!-- Primary actions -->
+    <div class="btn-row" style="margin-bottom: 10px">
+      <button class="btn-primary" id="scan-btn" type="button">Scan this tab</button>
+      <button class="btn-secondary" id="undo-btn" type="button" disabled>Undo redaction</button>
+    </div>
+
+    <!-- Upload telemetry -->
+    <div class="card">
+      <div class="findings-title" style="margin-bottom: 6px">
+        <span>Upload</span>
+        <span class="meta" id="upload-last"></span>
+      </div>
+      <div class="upload-grid">
+        <div class="stat success">
+          <div class="stat-label">Uploaded</div>
+          <div class="stat-value" id="upload-uploaded">0</div>
+        </div>
+        <div class="stat warn">
+          <div class="stat-label">Queued</div>
+          <div class="stat-value" id="upload-queued">0</div>
+        </div>
+        <div class="stat danger">
+          <div class="stat-label">Failed</div>
+          <div class="stat-value" id="upload-failed">0</div>
+        </div>
+      </div>
+      <div class="err" id="upload-error" style="display: none"></div>
+    </div>
+
+    <!-- External links -->
+    <div class="btn-row" style="margin-bottom: 8px">
+      <button class="btn-ghost" id="s3-btn" type="button">View in S3 ↗</button>
+      <button class="btn-ghost" id="demo-btn" type="button">Test page ↗</button>
+    </div>
+    <div class="meta" id="demo-msg" style="display: none; margin-bottom: 6px"></div>
+
+    <div class="footer">
+      <span id="queue-status">Queue: 0</span>
+      <span class="muted">v<span id="ver"></span></span>
+    </div>
+
+    <script type="module" src="./popup.ts"></script>
+  </body>
+</html>

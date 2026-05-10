@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PII Scan Fixture</title>
+  </head>
+  <body>
+    <!--
+      Seeded fixture page for the Playwright e2e happy-path spec.
+      Contains a handful of PII-shaped strings the privacy-filter model
+      should flag (names, email, phone). Keep edits minimal — the spec
+      asserts that at least one Parquet object lands in S3, not exact
+      finding counts, so extra content is fine but removing all PII will
+      cause the spec to fail.
+    -->
+    <article id="content">
+      <h1>Contact card</h1>
+      <p>Jane Doe can be reached at jane.doe@example.com.</p>
+      <p>Call back at 555-0123 between 9am and 5pm Pacific.</p>
+      <p>Mailing address: 123 Main Street, Springfield.</p>
+    </article>
+  </body>
+</html>

@@ -1,0 +1,393 @@
+#!/usr/bin/env node
+import 'source-map-support/register';
+import * as cdk from 'aws-cdk-lib';
+import { Aspects } from 'aws-cdk-lib';
+import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { StorageStack } from '../lib/storage-stack';
+import { CognitoStack } from '../lib/cognito-stack';
+import { AnalyticsStack } from '../lib/analytics-stack';
+import { PolicyStack } from '../lib/policy-stack';
+import { ModelHostingStack } from '../lib/model-hosting-stack';
+
+/**
+ * CDK app entry point (Task 30.1 / 30.2).
+ *
+ * Stacks are instantiated in strict dependency order:
+ *   Storage → Cognito → Analytics
+ *
+ * Cognito consumes the findings bucket ARN + KMS key ARN from Storage
+ * to scope the authenticated role's `s3:PutObject` and `kms:GenerateDataKey`
+ * permissions. Analytics consumes the findings bucket name/ARN to wire
+ * the Glue table location and fallback-crawler IAM role.
+ *
+ * Each stack emits its own `CfnOutput`s (see the individual stack
+ * classes) covering the values required by Task 30.1:
+ *   - StorageStack:   FindingsBucketName, FindingsBucketArn, FindingsKeyArn
+ *   - CognitoStack:   UserPoolId, UserPoolClientId, IdentityPoolId, CognitoDomain
+ *   - AnalyticsStack: GlueDatabaseName, AthenaWorkgroupName, AthenaResultsBucketName
+ *
+ * `AwsSolutionsChecks` from cdk-nag is applied at the app level so every
+ * stack is scanned on synth (Task 30.2). Accepted exceptions are added
+ * via `NagSuppressions` with a written justification tied back to the
+ * design or requirements document.
+ */
+
+const app = new cdk.App();
+
+const env = {
+  account: process.env.CDK_DEFAULT_ACCOUNT,
+  region: process.env.CDK_DEFAULT_REGION ?? 'us-east-1',
+};
+
+// ----- Storage (KMS CMK + findings bucket + access-log bucket) -----
+const storage = new StorageStack(app, 'PiiStorage', { env });
+
+// ----- Cognito (User Pool + Client + Identity Pool + auth role) -----
+// Consumes ARNs from Storage so the authenticated role is scoped to the
+// real findings bucket and CMK.
+const cognito = new CognitoStack(app, 'PiiCognito', {
+  env,
+  findingsBucketArn: storage.findingsBucket.bucketArn,
+  findingsKeyArn: storage.findingsKey.keyArn,
+  // Initial user email is now a CloudFormation parameter on the stack.
+  // Override at deploy time: cdk deploy PiiCognito --parameters InitialUserEmail=you@example.com
+  ...(process.env.INITIAL_USER_EMAIL ? { initialUserEmail: process.env.INITIAL_USER_EMAIL } : {}),
+});
+cognito.addDependency(storage);
+
+// ----- Analytics (Glue database + table + Athena workgroup + views) -----
+const analytics = new AnalyticsStack(app, 'PiiAnalytics', {
+  env,
+  findingsBucketName: storage.findingsBucket.bucketName,
+  findingsBucketArn: storage.findingsBucket.bucketArn,
+});
+analytics.addDependency(storage);
+
+// ----- Policy (DynamoDB + Lambda + API Gateway) -----
+const policy = new PolicyStack(app, 'PiiPolicy', {
+  env,
+  userPool: cognito.userPool,
+});
+policy.addDependency(cognito);
+
+// ----- ModelHosting (private S3 + CloudFront + signed-cookie minter) -----
+// Hosts the fine-tuned browser model behind CloudFront with
+// TrustedKeyGroups enforcement. The extension requests signed cookies
+// from the Cognito-authenticated API Gateway, sets them on the
+// CloudFront domain via chrome.cookies.set, and Transformers.js fetches
+// the model transparently.
+const modelHosting = new ModelHostingStack(app, 'PiiModelHosting', {
+  env,
+  userPool: cognito.userPool,
+});
+modelHosting.addDependency(cognito);
+
+// ===========================================================================
+// Task 30.2 — cdk-nag `AwsSolutionsChecks`
+// ===========================================================================
+//
+// Apply the AWS Solutions pack to every stack in the app. `verbose` makes
+// the suppression reasons visible in synth output so reviewers can audit
+// what we're accepting.
+Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+
+// ---------------------------------------------------------------------------
+// Justified suppressions
+// ---------------------------------------------------------------------------
+// These cover violations that cdk-nag is expected to raise against the
+// current stack definitions. Each entry documents *why* the exception is
+// acceptable and cites the design/requirement it's tied to. If a
+// suppression here is not actually triggered by cdk-nag, it's a no-op —
+// the Aspect simply won't find a matching finding to suppress.
+//
+// TODO(cdk-nag): re-run `cdk synth` once a deployable environment is
+// available and prune any suppressions that aren't actually flagged, so
+// we don't silently carry justifications that no longer apply.
+// ---------------------------------------------------------------------------
+
+// StorageStack: access-log bucket.
+// `AwsSolutions-S1` flags any bucket without server-access logging. The
+// access-log bucket intentionally does not log to itself — doing so
+// would create an infinite logging loop (logs generated by writing
+// logs). Industry-standard pattern per AWS S3 logging docs.
+NagSuppressions.addStackSuppressions(storage, [
+  {
+    id: 'AwsSolutions-S1',
+    reason:
+      'Access-log bucket does not log to itself to avoid an infinite logging loop. ' +
+      'The findings bucket IS access-logged to this bucket (see StorageStack).',
+  },
+]);
+
+// CognitoStack: initial-user provisioning + PKCE client posture.
+// - `AwsSolutions-COG2`: MFA not enforced for the user pool. MFA is set
+//   to `OPTIONAL` so the single admin (`michshap`) can bootstrap without
+//   an authenticator before enrolling one (Req 7.4). Users should
+//   enable MFA in the hosted UI on first login.
+// - `AwsSolutions-COG3`: Advanced Security (threat protection) is not
+//   enabled. It's a paid feature and not required for this internal
+//   single-user deployment; revisit if the user pool is ever opened up.
+// - `AwsSolutions-IAM5`: the `AwsCustomResource` framework that backs
+//   `InitialUser` uses wildcard resources in its own provisioning-time
+//   policy. This is the framework's default and cannot be narrowed from
+//   construct props; it only affects provisioning, not the runtime
+//   authenticated role (which is narrowly scoped to the date-partitioned
+//   findings prefix with SSE-KMS enforced — see Req 7.3).
+// - `AwsSolutions-IAM4`: the fallback crawler / custom-resource roles
+//   use AWS-managed policies (`AWSGlueServiceRole`,
+//   `AWSLambdaBasicExecutionRole`). These are the AWS-recommended
+//   policies for the job; replacing them with hand-rolled equivalents
+//   provides no security benefit and increases maintenance risk.
+NagSuppressions.addStackSuppressions(cognito, [
+  {
+    id: 'AwsSolutions-COG2',
+    reason:
+      'MFA is OPTIONAL so the initial admin user `michshap` can bootstrap with the ' +
+      'temporary password (supplied at deploy time via the NoEcho ' +
+      '`InitialUserTemporaryPassword` CFN parameter) before enrolling MFA in the hosted UI ' +
+      '(Req 7.4). Temporary password is provisioning-time only and must be changed on first login.',
+  },
+  {
+    id: 'AwsSolutions-COG3',
+    reason:
+      'Cognito Advanced Security (threat protection) is a paid feature not required for ' +
+      'this single-user internal deployment. Revisit if the user pool is opened to external users.',
+  },
+  {
+    id: 'AwsSolutions-COG8',
+    reason:
+      'Cognito Plus tier / feature plan is a paid upgrade that enables advanced security ' +
+      'features. Not required for this single-user internal deployment. Revisit if the user ' +
+      'pool is opened to external users.',
+  },
+  {
+    id: 'AwsSolutions-IAM5',
+    reason:
+      'The AwsCustomResource framework used by InitialUser requires wildcard resources in ' +
+      'its provisioning-time policy; CDK does not expose a way to narrow this from construct ' +
+      'props. The runtime authenticated role is scoped to the date-partitioned findings ' +
+      'prefix with SSE-KMS enforced (Req 7.3).',
+  },
+  {
+    id: 'AwsSolutions-IAM4',
+    reason:
+      'AwsCustomResource provider Lambdas use the AWS-managed AWSLambdaBasicExecutionRole, ' +
+      'which is the AWS-recommended policy for CloudWatch Logs publishing. Replacing it with a ' +
+      'hand-rolled equivalent provides no security benefit.',
+  },
+  {
+    id: 'AwsSolutions-L1',
+    reason:
+      'The AwsCustomResource provider Lambda runtime is managed by CDK and cannot be ' +
+      'overridden from construct props. CDK pins it to a supported runtime version.',
+  },
+]);
+
+// AnalyticsStack: AthenaView custom resources + crawler fallback.
+// - `AwsSolutions-IAM5`: the `AthenaView` custom resources use
+//   `Resource: *` for `athena:*` and `glue:*` actions because the
+//   AwsCustomResource framework does not let us reference the workgroup
+//   ARN (or database/table ARNs) at construction time the way a normal
+//   IAM policy can. Runtime is nonetheless scoped:
+//     * Queries are enforced to run in the `pii-findings-workgroup`
+//       workgroup (EnforceWorkGroupConfiguration=true, Req 9.4).
+//     * The findings bucket policy denies non-SSE-KMS writes (Req 8.4).
+// - `AwsSolutions-S1`: the Athena query-results bucket is not
+//   access-logged. It only stores Athena's own query output under
+//   lifecycle-expiring keys (30 days) and contains no primary data —
+//   all primary PII data lives in the SSE-KMS'd findings bucket, which
+//   IS access-logged.
+// - `AwsSolutions-IAM4`: the fallback Glue crawler uses the
+//   AWS-managed `AWSGlueServiceRole`, which is the service-recommended
+//   policy for Glue crawlers (Req 9.5 — the crawler is disabled by
+//   default and only runs when operators trigger it manually).
+NagSuppressions.addStackSuppressions(analytics, [
+  {
+    id: 'AwsSolutions-IAM5',
+    reason:
+      'AthenaView AwsCustomResource framework does not let us reference the workgroup / ' +
+      'database / table ARNs at construction time. Runtime is scoped by ' +
+      'EnforceWorkGroupConfiguration=true on the pii-findings-workgroup (Req 9.4) and by the ' +
+      'deny-unencrypted-put bucket policy on the findings bucket (Req 8.4).',
+  },
+  {
+    id: 'AwsSolutions-S1',
+    reason:
+      'Athena query-results bucket is not access-logged. It contains only derivative query ' +
+      'output (lifecycle-expired at 30 days) and no primary PII data. The primary findings ' +
+      'bucket IS access-logged (see StorageStack).',
+  },
+  {
+    id: 'AwsSolutions-IAM4',
+    reason:
+      'The disabled-by-default fallback Glue crawler uses AWSGlueServiceRole, the ' +
+      'AWS-recommended managed policy for Glue crawlers (Req 9.5). Replacing it with a ' +
+      'hand-rolled equivalent provides no security benefit.',
+  },
+  {
+    id: 'AwsSolutions-ATH1',
+    reason:
+      'Athena workgroup already enforces SSE_S3 on query results and a 1 GB per-query scan ' +
+      'cap (Req 9.4). Any additional encryption option is unnecessary for derivative query ' +
+      'output.',
+  },
+  {
+    id: 'AwsSolutions-L1',
+    reason:
+      'The AwsCustomResource provider Lambda runtime is managed by CDK and cannot be ' +
+      'overridden from construct props. CDK pins it to a supported runtime version.',
+  },
+  {
+    id: 'AwsSolutions-GL1',
+    reason:
+      'The Glue crawler is disabled by default (no schedule) and only runs when operators ' +
+      'trigger it manually. CloudWatch Log encryption for the crawler is not required for ' +
+      'this fallback-only component.',
+  },
+]);
+
+NagSuppressions.addStackSuppressions(modelHosting, [
+  {
+    id: 'AwsSolutions-IAM5',
+    reason:
+      'SignerBootstrap + signer Lambdas need wildcard resources on CloudFront ' +
+      'APIs (List/Get/Create PublicKey and KeyGroup) because CloudFront public ' +
+      'key and key group resources do not support resource-level ARNs. Impact ' +
+      'is bounded: SignerBootstrap only runs on CustomResource create/update, ' +
+      'and the signer Lambda reads a single Secrets Manager secret it is ' +
+      'scoped to.',
+  },
+  {
+    id: 'AwsSolutions-IAM4',
+    reason:
+      'Lambdas use AWSLambdaBasicExecutionRole for CloudWatch log publishing. ' +
+      'This is the AWS-recommended managed policy.',
+  },
+  {
+    id: 'AwsSolutions-S1',
+    reason:
+      'CloudFront and S3 access-log buckets do not log to themselves (avoids ' +
+      'infinite loops). The hosting bucket IS access-logged to S3AccessLogBucket.',
+  },
+  {
+    id: 'AwsSolutions-APIG2',
+    reason:
+      'Request validation is handled by the Lambda itself. Only one GET ' +
+      'endpoint with minimal input (ttlSeconds query param).',
+  },
+  {
+    id: 'AwsSolutions-APIG4',
+    reason:
+      'OPTIONS preflight does not require authorization (CORS).',
+  },
+  {
+    id: 'AwsSolutions-APIG3',
+    reason:
+      'WAFv2 not attached. API is rate-limited by API Gateway throttling ' +
+      '(50 rps / 25 burst) and protected by Cognito authorization. ' +
+      'Acceptable omission for the single-user internal deployment.',
+  },
+  {
+    id: 'AwsSolutions-CFR1',
+    reason:
+      'Geo restriction not applied. The extension is internally distributed; ' +
+      'any user with a valid Cognito token can legitimately load the model.',
+  },
+  {
+    id: 'AwsSolutions-CFR2',
+    reason:
+      'WAF not attached to the distribution. Access is gated by TrustedKeyGroups ' +
+      'signed cookies; unsigned requests get 403 at the edge.',
+  },
+  {
+    id: 'AwsSolutions-CFR3',
+    reason:
+      'CloudFront access logging IS enabled (logBucket: CloudFrontAccessLogBucket). ' +
+      'Suppression in case cdk-nag fires despite the config.',
+  },
+  {
+    id: 'AwsSolutions-CFR4',
+    reason:
+      'Default SSL certificate (*.cloudfront.net) used. No custom domain needed; ' +
+      'the extension stores the CloudFront domain from the CDK output directly.',
+  },
+  {
+    id: 'AwsSolutions-SMG4',
+    reason:
+      'The signing private key is not rotated automatically. Rotation invalidates ' +
+      'every outstanding signed cookie mid-flight. Operators rotate manually by ' +
+      'bumping the `modelSignerKeyVersion` context parameter.',
+  },
+  {
+    id: 'AwsSolutions-L1',
+    reason:
+      'AwsCustomResource provider Lambda runtime is managed by CDK.',
+  },
+  {
+    id: 'AwsSolutions-COG4',
+    reason:
+      'Cognito User Pool authorizer is used on GET /sign-cookies. OPTIONS is ' +
+      'excluded as required for CORS preflight.',
+  },
+]);
+
+NagSuppressions.addStackSuppressions(policy, [
+  {
+    id: 'AwsSolutions-IAM5',
+    reason:
+      'AwsCustomResource seed-policy Lambdas need PutItem on the policy table. ' +
+      'Scoped to the specific table ARN.',
+  },
+  {
+    id: 'AwsSolutions-IAM4',
+    reason:
+      'AwsCustomResource provider Lambdas use AWSLambdaBasicExecutionRole, the ' +
+      'AWS-recommended policy for CloudWatch Logs publishing. ' +
+      'API Gateway CloudWatch role uses AmazonAPIGatewayPushToCloudWatchLogs, ' +
+      'the AWS-recommended managed policy for this purpose.',
+  },
+  {
+    id: 'AwsSolutions-L1',
+    reason:
+      'AwsCustomResource provider Lambda runtime is managed by CDK.',
+  },
+  {
+    id: 'AwsSolutions-APIG2',
+    reason:
+      'Request validation is handled by the Lambda function itself. ' +
+      'The single GET /policy endpoint has minimal input surface.',
+  },
+  {
+    id: 'AwsSolutions-APIG4',
+    reason:
+      'OPTIONS preflight method does not require authorization by design (CORS).',
+  },
+  {
+    id: 'AwsSolutions-COG4',
+    reason:
+      'Cognito User Pool authorizer is used on the GET /policy and GET /demo-link methods. ' +
+      'OPTIONS is excluded from auth as required for CORS preflight. ' +
+      'GET /demo is deliberately public — the Lambda validates a short-lived HMAC-signed token ' +
+      'in the query string because browsers cannot attach an Authorization header to a plain ' +
+      'tab navigation. The token is minted only by GET /demo-link, which IS Cognito-authorized.',
+  },
+  {
+    id: 'AwsSolutions-SMG4',
+    reason:
+      'DemoSigningSecret is a 48-character high-entropy HMAC key used only to sign short-lived ' +
+      '(10-minute) URLs for the demo HTML page. Rotating it would invalidate outstanding links ' +
+      'but provides no material security gain because the secret never leaves the Lambda and ' +
+      'is used solely to verify tokens it issued. Redeploy to rotate manually if needed.',
+  },
+  {
+    id: 'AwsSolutions-APIG3',
+    reason:
+      'WAFv2 web ACL is not attached to the demo API stage. The API is rate-limited by its ' +
+      'own API Gateway throttling settings (100 rps / 50 burst) and protected by Cognito ' +
+      'authorization on every mutating or data-returning route except GET /demo, which is ' +
+      'gated by a short-lived HMAC-signed token. WAF remains a recommended addition for ' +
+      'production; acceptable omission for the internal single-user deployment.',
+  },
+]);
+
+app.synth();

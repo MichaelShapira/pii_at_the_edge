@@ -1,0 +1,1061 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AnalyticsStack > synth matches snapshot 1`] = `
+{
+  "Outputs": {
+    "AthenaResultsBucketName": {
+      "Description": "S3 bucket storing Athena query results",
+      "Value": {
+        "Ref": "AthenaResultsBucket879938FA",
+      },
+    },
+    "AthenaWorkgroupName": {
+      "Description": "Athena workgroup to run findings queries against",
+      "Value": "pii-findings-workgroup",
+    },
+    "GlueDatabaseName": {
+      "Description": "Glue database holding the findings table and views",
+      "Value": "pii_findings_db",
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AWS679f53fac002430cb0da5b7982bd22872D164C4C": {
+      "DependsOn": [
+        "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "56f7467bbde8a5efebcf57ae9e460027607099bab9f844669dcf5d800172ee5a.zip",
+        },
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs22.x",
+        "Timeout": 120,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AthenaResultsBucket879938FA": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256",
+              },
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 30,
+              "Id": "expire-query-results",
+              "Status": "Enabled",
+            },
+          ],
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true,
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true",
+          },
+        ],
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AthenaResultsBucketAutoDeleteObjectsCustomResourceD2206C34": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "AthenaResultsBucketPolicyD63DEF63",
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "AthenaResultsBucket879938FA",
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AthenaResultsBucketPolicyD63DEF63": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "AthenaResultsBucket879938FA",
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AthenaResultsBucket879938FA",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AthenaResultsBucket879938FA",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "s3:PutBucketPolicy",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn",
+                  ],
+                },
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AthenaResultsBucket879938FA",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AthenaResultsBucket879938FA",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::S3::BucketPolicy",
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F": {
+      "DependsOn": [
+        "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "faa95a81ae7d7373f3e1f242268f904eb748d8d0fdd306e8a6fe515a1905a7d6.zip",
+        },
+        "Description": {
+          "Fn::Join": [
+            "",
+            [
+              "Lambda function for auto-deleting objects in ",
+              {
+                "Ref": "AthenaResultsBucket879938FA",
+              },
+              " S3 bucket.",
+            ],
+          ],
+        },
+        "Handler": "index.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs22.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "FindingsCrawler": {
+      "Properties": {
+        "DatabaseName": "pii_findings_db",
+        "Description": "Disabled-by-default fallback crawler; primary partitioning is via projection on the findings table",
+        "Name": "pii-findings-crawler",
+        "Role": {
+          "Fn::GetAtt": [
+            "FindingsCrawlerRole1195DB16",
+            "Arn",
+          ],
+        },
+        "Targets": {
+          "S3Targets": [
+            {
+              "Path": "s3://test-findings-bucket/findings/",
+            },
+          ],
+        },
+      },
+      "Type": "AWS::Glue::Crawler",
+    },
+    "FindingsCrawlerRole1195DB16": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "glue.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Role for the (disabled-by-default) Glue crawler fallback over the findings prefix",
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSGlueServiceRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "FindingsCrawlerRoleDefaultPolicyC751F9DB": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "s3:GetObject",
+                "s3:ListBucket",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:s3:::test-findings-bucket",
+                "arn:aws:s3:::test-findings-bucket/findings/*",
+              ],
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:DescribeKey",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "FindingsCrawlerRoleDefaultPolicyC751F9DB",
+        "Roles": [
+          {
+            "Ref": "FindingsCrawlerRole1195DB16",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "FindingsDatabase": {
+      "Properties": {
+        "CatalogId": "111111111111",
+        "DatabaseInput": {
+          "Description": "Glue database for PII findings emitted by the Chrome extension",
+          "Name": "pii_findings_db",
+        },
+      },
+      "Type": "AWS::Glue::Database",
+    },
+    "FindingsTable": {
+      "DependsOn": [
+        "FindingsDatabase",
+      ],
+      "Properties": {
+        "CatalogId": "111111111111",
+        "DatabaseName": "pii_findings_db",
+        "TableInput": {
+          "Description": "PII findings emitted by the Chrome extension; partitioned by year/month/day (date-only; user_id is a column).",
+          "Name": "findings",
+          "Parameters": {
+            "classification": "parquet",
+            "parquet.compression": "SNAPPY",
+            "projection.day.digits": "2",
+            "projection.day.range": "1,31",
+            "projection.day.type": "integer",
+            "projection.enabled": "true",
+            "projection.month.digits": "2",
+            "projection.month.range": "1,12",
+            "projection.month.type": "integer",
+            "projection.year.digits": "4",
+            "projection.year.range": "2024,2099",
+            "projection.year.type": "integer",
+            "storage.location.template": "s3://test-findings-bucket/findings/year=\${year}/month=\${month}/day=\${day}/",
+          },
+          "PartitionKeys": [
+            {
+              "Name": "year",
+              "Type": "string",
+            },
+            {
+              "Name": "month",
+              "Type": "string",
+            },
+            {
+              "Name": "day",
+              "Type": "string",
+            },
+          ],
+          "StorageDescriptor": {
+            "Columns": [
+              {
+                "Name": "finding_id",
+                "Type": "string",
+              },
+              {
+                "Name": "user_id",
+                "Type": "string",
+              },
+              {
+                "Name": "scan_timestamp",
+                "Type": "string",
+              },
+              {
+                "Name": "source_url",
+                "Type": "string",
+              },
+              {
+                "Name": "page_title",
+                "Type": "string",
+              },
+              {
+                "Name": "pii_category",
+                "Type": "string",
+              },
+              {
+                "Name": "matched_text",
+                "Type": "string",
+              },
+              {
+                "Name": "confidence_score",
+                "Type": "double",
+              },
+              {
+                "Name": "operating_point",
+                "Type": "string",
+              },
+              {
+                "Name": "extension_version",
+                "Type": "string",
+              },
+            ],
+            "Compressed": true,
+            "InputFormat": "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat",
+            "Location": "s3://test-findings-bucket/findings/",
+            "OutputFormat": "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat",
+            "SerdeInfo": {
+              "Parameters": {
+                "serialization.format": "1",
+              },
+              "SerializationLibrary": "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe",
+            },
+            "StoredAsSubDirectories": false,
+          },
+          "TableType": "EXTERNAL_TABLE",
+        },
+      },
+      "Type": "AWS::Glue::Table",
+    },
+    "FindingsWorkgroup": {
+      "Properties": {
+        "Description": "Workgroup for PII findings analytics; encrypted results + 1 GB per-query scan cap",
+        "Name": "pii-findings-workgroup",
+        "State": "ENABLED",
+        "Tags": [
+          {
+            "Key": "component",
+            "Value": "pii-findings-analytics",
+          },
+        ],
+        "WorkGroupConfiguration": {
+          "BytesScannedCutoffPerQuery": 1073741824,
+          "EnforceWorkGroupConfiguration": true,
+          "PublishCloudWatchMetricsEnabled": true,
+          "ResultConfiguration": {
+            "EncryptionConfiguration": {
+              "EncryptionOption": "SSE_S3",
+            },
+            "OutputLocation": {
+              "Fn::Join": [
+                "",
+                [
+                  "s3://",
+                  {
+                    "Ref": "AthenaResultsBucket879938FA",
+                  },
+                  "/results/",
+                ],
+              ],
+            },
+          },
+        },
+      },
+      "Type": "AWS::Athena::WorkGroup",
+    },
+    "ViewExecAdoptionTrendCreateOrReplaceView3D223F1E": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ViewExecAdoptionTrendCreateOrReplaceViewCustomResourcePolicyF71C071F",
+      ],
+      "Properties": {
+        "Create": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_exec_adoption_trend AS\\nSELECT\\n  date_trunc('week', from_iso8601_timestamp(scan_timestamp)) AS week_start,\\n  COUNT(DISTINCT user_id) AS active_users\\nFROM pii_findings_db.findings\\nGROUP BY date_trunc('week', from_iso8601_timestamp(scan_timestamp))\\nORDER BY week_start","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_exec_adoption_trend"}}",
+        "InstallLatestAwsSdk": true,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn",
+          ],
+        },
+        "Update": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_exec_adoption_trend AS\\nSELECT\\n  date_trunc('week', from_iso8601_timestamp(scan_timestamp)) AS week_start,\\n  COUNT(DISTINCT user_id) AS active_users\\nFROM pii_findings_db.findings\\nGROUP BY date_trunc('week', from_iso8601_timestamp(scan_timestamp))\\nORDER BY week_start","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_exec_adoption_trend"}}",
+      },
+      "Type": "Custom::AthenaView",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ViewExecAdoptionTrendCreateOrReplaceViewCustomResourcePolicyF71C071F": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "athena:StartQueryExecution",
+                "athena:GetQueryExecution",
+                "athena:GetQueryResults",
+                "glue:CreateTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetDatabase",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:PutObject",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ViewExecAdoptionTrendCreateOrReplaceViewCustomResourcePolicyF71C071F",
+        "Roles": [
+          {
+            "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ViewExecOperatingPointDistributionCreateOrReplaceView00392A27": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ViewExecOperatingPointDistributionCreateOrReplaceViewCustomResourcePolicy09E85D29",
+      ],
+      "Properties": {
+        "Create": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_exec_operating_point_distribution AS\\nSELECT operating_point, COUNT(DISTINCT scan_timestamp) AS scan_count\\nFROM pii_findings_db.findings\\nGROUP BY operating_point\\nORDER BY scan_count DESC","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_exec_operating_point_distribution"}}",
+        "InstallLatestAwsSdk": true,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn",
+          ],
+        },
+        "Update": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_exec_operating_point_distribution AS\\nSELECT operating_point, COUNT(DISTINCT scan_timestamp) AS scan_count\\nFROM pii_findings_db.findings\\nGROUP BY operating_point\\nORDER BY scan_count DESC","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_exec_operating_point_distribution"}}",
+      },
+      "Type": "Custom::AthenaView",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ViewExecOperatingPointDistributionCreateOrReplaceViewCustomResourcePolicy09E85D29": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "athena:StartQueryExecution",
+                "athena:GetQueryExecution",
+                "athena:GetQueryResults",
+                "glue:CreateTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetDatabase",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:PutObject",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ViewExecOperatingPointDistributionCreateOrReplaceViewCustomResourcePolicy09E85D29",
+        "Roles": [
+          {
+            "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ViewExecPiiCaptureRateCreateOrReplaceViewCD344F27": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ViewExecPiiCaptureRateCreateOrReplaceViewCustomResourcePolicyAE8DC074",
+      ],
+      "Properties": {
+        "Create": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_exec_pii_capture_rate AS\\nSELECT pii_category,\\n       COUNT(*) AS finding_count,\\n       100.0 * COUNT(*) / SUM(COUNT(*)) OVER () AS percent_of_total\\nFROM pii_findings_db.findings\\nGROUP BY pii_category\\nORDER BY finding_count DESC","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_exec_pii_capture_rate"}}",
+        "InstallLatestAwsSdk": true,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn",
+          ],
+        },
+        "Update": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_exec_pii_capture_rate AS\\nSELECT pii_category,\\n       COUNT(*) AS finding_count,\\n       100.0 * COUNT(*) / SUM(COUNT(*)) OVER () AS percent_of_total\\nFROM pii_findings_db.findings\\nGROUP BY pii_category\\nORDER BY finding_count DESC","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_exec_pii_capture_rate"}}",
+      },
+      "Type": "Custom::AthenaView",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ViewExecPiiCaptureRateCreateOrReplaceViewCustomResourcePolicyAE8DC074": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "athena:StartQueryExecution",
+                "athena:GetQueryExecution",
+                "athena:GetQueryResults",
+                "glue:CreateTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetDatabase",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:PutObject",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ViewExecPiiCaptureRateCreateOrReplaceViewCustomResourcePolicyAE8DC074",
+        "Roles": [
+          {
+            "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ViewExecTopRiskyDomainsCreateOrReplaceViewC88FD3AA": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ViewExecTopRiskyDomainsCreateOrReplaceViewCustomResourcePolicyDB11F090",
+      ],
+      "Properties": {
+        "Create": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_exec_top_risky_domains AS\\nSELECT\\n  regexp_extract(source_url, '^https?://([^/]+)', 1) AS domain,\\n  COUNT(*) AS finding_count\\nFROM pii_findings_db.findings\\nGROUP BY regexp_extract(source_url, '^https?://([^/]+)', 1)\\nORDER BY finding_count DESC\\nLIMIT 20","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_exec_top_risky_domains"}}",
+        "InstallLatestAwsSdk": true,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn",
+          ],
+        },
+        "Update": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_exec_top_risky_domains AS\\nSELECT\\n  regexp_extract(source_url, '^https?://([^/]+)', 1) AS domain,\\n  COUNT(*) AS finding_count\\nFROM pii_findings_db.findings\\nGROUP BY regexp_extract(source_url, '^https?://([^/]+)', 1)\\nORDER BY finding_count DESC\\nLIMIT 20","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_exec_top_risky_domains"}}",
+      },
+      "Type": "Custom::AthenaView",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ViewExecTopRiskyDomainsCreateOrReplaceViewCustomResourcePolicyDB11F090": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "athena:StartQueryExecution",
+                "athena:GetQueryExecution",
+                "athena:GetQueryResults",
+                "glue:CreateTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetDatabase",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:PutObject",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ViewExecTopRiskyDomainsCreateOrReplaceViewCustomResourcePolicyDB11F090",
+        "Roles": [
+          {
+            "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ViewExecTotalScansCreateOrReplaceViewCustomResourcePolicy7547BCC1": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "athena:StartQueryExecution",
+                "athena:GetQueryExecution",
+                "athena:GetQueryResults",
+                "glue:CreateTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetDatabase",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:PutObject",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ViewExecTotalScansCreateOrReplaceViewCustomResourcePolicy7547BCC1",
+        "Roles": [
+          {
+            "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ViewExecTotalScansCreateOrReplaceViewE51AF8C7": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ViewExecTotalScansCreateOrReplaceViewCustomResourcePolicy7547BCC1",
+      ],
+      "Properties": {
+        "Create": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_exec_total_scans AS\\nSELECT 'all_time' AS window_label,\\n       COUNT(DISTINCT scan_timestamp) AS total_scans,\\n       COUNT(*) AS total_findings,\\n       COUNT(DISTINCT user_id) AS total_users\\nFROM pii_findings_db.findings\\nUNION ALL\\nSELECT 'last_30_days' AS window_label,\\n       COUNT(DISTINCT scan_timestamp) AS total_scans,\\n       COUNT(*) AS total_findings,\\n       COUNT(DISTINCT user_id) AS total_users\\nFROM pii_findings_db.findings\\nWHERE from_iso8601_timestamp(scan_timestamp)\\n      >= current_timestamp - INTERVAL '30' DAY","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_exec_total_scans"}}",
+        "InstallLatestAwsSdk": true,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn",
+          ],
+        },
+        "Update": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_exec_total_scans AS\\nSELECT 'all_time' AS window_label,\\n       COUNT(DISTINCT scan_timestamp) AS total_scans,\\n       COUNT(*) AS total_findings,\\n       COUNT(DISTINCT user_id) AS total_users\\nFROM pii_findings_db.findings\\nUNION ALL\\nSELECT 'last_30_days' AS window_label,\\n       COUNT(DISTINCT scan_timestamp) AS total_scans,\\n       COUNT(*) AS total_findings,\\n       COUNT(DISTINCT user_id) AS total_users\\nFROM pii_findings_db.findings\\nWHERE from_iso8601_timestamp(scan_timestamp)\\n      >= current_timestamp - INTERVAL '30' DAY","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_exec_total_scans"}}",
+      },
+      "Type": "Custom::AthenaView",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ViewFindingsByCategoryCreateOrReplaceView10B33AD2": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ViewFindingsByCategoryCreateOrReplaceViewCustomResourcePolicyD114E816",
+      ],
+      "Properties": {
+        "Create": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_findings_by_category AS\\nSELECT pii_category, source_url, COUNT(*) AS finding_count\\nFROM pii_findings_db.findings\\nGROUP BY pii_category, source_url\\nORDER BY finding_count DESC","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_findings_by_category"}}",
+        "InstallLatestAwsSdk": true,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn",
+          ],
+        },
+        "Update": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_findings_by_category AS\\nSELECT pii_category, source_url, COUNT(*) AS finding_count\\nFROM pii_findings_db.findings\\nGROUP BY pii_category, source_url\\nORDER BY finding_count DESC","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_findings_by_category"}}",
+      },
+      "Type": "Custom::AthenaView",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ViewFindingsByCategoryCreateOrReplaceViewCustomResourcePolicyD114E816": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "athena:StartQueryExecution",
+                "athena:GetQueryExecution",
+                "athena:GetQueryResults",
+                "glue:CreateTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetDatabase",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:PutObject",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ViewFindingsByCategoryCreateOrReplaceViewCustomResourcePolicyD114E816",
+        "Roles": [
+          {
+            "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ViewFindingsByUserCreateOrReplaceView1E67D167": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ViewFindingsByUserCreateOrReplaceViewCustomResourcePolicy5EF71398",
+      ],
+      "Properties": {
+        "Create": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_findings_by_user AS\\nSELECT user_id,\\n       COUNT(*) AS finding_count,\\n       COUNT(DISTINCT source_url) AS distinct_source_url_count\\nFROM pii_findings_db.findings\\nGROUP BY user_id\\nORDER BY finding_count DESC","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_findings_by_user"}}",
+        "InstallLatestAwsSdk": true,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn",
+          ],
+        },
+        "Update": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_findings_by_user AS\\nSELECT user_id,\\n       COUNT(*) AS finding_count,\\n       COUNT(DISTINCT source_url) AS distinct_source_url_count\\nFROM pii_findings_db.findings\\nGROUP BY user_id\\nORDER BY finding_count DESC","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_findings_by_user"}}",
+      },
+      "Type": "Custom::AthenaView",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ViewFindingsByUserCreateOrReplaceViewCustomResourcePolicy5EF71398": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "athena:StartQueryExecution",
+                "athena:GetQueryExecution",
+                "athena:GetQueryResults",
+                "glue:CreateTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetDatabase",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:PutObject",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ViewFindingsByUserCreateOrReplaceViewCustomResourcePolicy5EF71398",
+        "Roles": [
+          {
+            "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ViewFindingsTimelineCreateOrReplaceView8103D2A8": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ViewFindingsTimelineCreateOrReplaceViewCustomResourcePolicyF316D9E3",
+      ],
+      "Properties": {
+        "Create": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_findings_timeline AS\\nSELECT year, month, day, pii_category, COUNT(*) AS finding_count\\nFROM pii_findings_db.findings\\nGROUP BY year, month, day, pii_category\\nORDER BY year, month, day, pii_category","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_findings_timeline"}}",
+        "InstallLatestAwsSdk": true,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn",
+          ],
+        },
+        "Update": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_findings_timeline AS\\nSELECT year, month, day, pii_category, COUNT(*) AS finding_count\\nFROM pii_findings_db.findings\\nGROUP BY year, month, day, pii_category\\nORDER BY year, month, day, pii_category","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_findings_timeline"}}",
+      },
+      "Type": "Custom::AthenaView",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ViewFindingsTimelineCreateOrReplaceViewCustomResourcePolicyF316D9E3": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "athena:StartQueryExecution",
+                "athena:GetQueryExecution",
+                "athena:GetQueryResults",
+                "glue:CreateTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetDatabase",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:PutObject",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ViewFindingsTimelineCreateOrReplaceViewCustomResourcePolicyF316D9E3",
+        "Roles": [
+          {
+            "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ViewHighConfidenceFindingsCreateOrReplaceViewCustomResourcePolicyE8B4283A": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "athena:StartQueryExecution",
+                "athena:GetQueryExecution",
+                "athena:GetQueryResults",
+                "glue:CreateTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetDatabase",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:PutObject",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ViewHighConfidenceFindingsCreateOrReplaceViewCustomResourcePolicyE8B4283A",
+        "Roles": [
+          {
+            "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ViewHighConfidenceFindingsCreateOrReplaceViewD3DE712E": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ViewHighConfidenceFindingsCreateOrReplaceViewCustomResourcePolicyE8B4283A",
+      ],
+      "Properties": {
+        "Create": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_high_confidence_findings AS\\nSELECT matched_text, source_url, scan_timestamp, user_id,\\n       pii_category, confidence_score\\nFROM pii_findings_db.findings\\nWHERE confidence_score > 0.95","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_high_confidence_findings"}}",
+        "InstallLatestAwsSdk": true,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn",
+          ],
+        },
+        "Update": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_high_confidence_findings AS\\nSELECT matched_text, source_url, scan_timestamp, user_id,\\n       pii_category, confidence_score\\nFROM pii_findings_db.findings\\nWHERE confidence_score > 0.95","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_high_confidence_findings"}}",
+      },
+      "Type": "Custom::AthenaView",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ViewSecretAndAccountFindingsCreateOrReplaceView9F3B99B6": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ViewSecretAndAccountFindingsCreateOrReplaceViewCustomResourcePolicyC7C5217D",
+      ],
+      "Properties": {
+        "Create": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_secret_and_account_findings AS\\nSELECT scan_timestamp, user_id, pii_category,\\n       matched_text, source_url, confidence_score\\nFROM pii_findings_db.findings\\nWHERE pii_category IN ('secret', 'account_number')\\nORDER BY scan_timestamp DESC","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_secret_and_account_findings"}}",
+        "InstallLatestAwsSdk": true,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+            "Arn",
+          ],
+        },
+        "Update": "{"service":"Athena","action":"startQueryExecution","parameters":{"QueryString":"CREATE OR REPLACE VIEW pii_findings_db.v_secret_and_account_findings AS\\nSELECT scan_timestamp, user_id, pii_category,\\n       matched_text, source_url, confidence_score\\nFROM pii_findings_db.findings\\nWHERE pii_category IN ('secret', 'account_number')\\nORDER BY scan_timestamp DESC","WorkGroup":"pii-findings-workgroup","QueryExecutionContext":{"Database":"pii_findings_db"}},"physicalResourceId":{"id":"pii_findings_db.v_secret_and_account_findings"}}",
+      },
+      "Type": "Custom::AthenaView",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ViewSecretAndAccountFindingsCreateOrReplaceViewCustomResourcePolicyC7C5217D": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "athena:StartQueryExecution",
+                "athena:GetQueryExecution",
+                "athena:GetQueryResults",
+                "glue:CreateTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetDatabase",
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:PutObject",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ViewSecretAndAccountFindingsCreateOrReplaceViewCustomResourcePolicyC7C5217D",
+        "Roles": [
+          {
+            "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;

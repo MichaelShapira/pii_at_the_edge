@@ -1,0 +1,28 @@
+{
+  "name": "pii-detection-infra",
+  "version": "0.1.0",
+  "type": "commonjs",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "synth": "cdk synth",
+    "deploy": "cdk deploy --all --parameters PiiCognito:InitialUserEmail=${INITIAL_USER_EMAIL:?Set INITIAL_USER_EMAIL before deploying} --parameters PiiCognito:InitialUserTemporaryPassword=${INITIAL_USER_PASSWORD:?Set INITIAL_USER_PASSWORD before deploying (10+ chars, upper/lower/digit/symbol)}",
+    "test": "vitest --run"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.150.0",
+    "constructs": "^10.3.0",
+    "cdk-nag": "^2.28.0",
+    "source-map-support": "^0.5.21"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.150.0",
+    "@aws-sdk/client-athena": "^3.645.0",
+    "@aws-sdk/client-s3": "^3.645.0",
+    "@types/node": "^22.5.0",
+    "hyparquet-writer": "^0.13.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0",
+    "ts-node": "^10.9.0"
+  }
+}

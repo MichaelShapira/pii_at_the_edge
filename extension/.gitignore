@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+*.zip
+.vitest/
+.DS_Store
+
+# Build-time configuration (deployment-specific; see .env.example)
+.env
+.env.local
+.env.*.local
+
+# Fine-tuned model files copied from Chrome's Cache Storage by
+# scripts/extract-cached-model.mjs. ~2.7 GB; rehydrate locally.
+.local-model/
+
+# JSON fixtures captured from the real fine-tuned model for
+# deterministic end-to-end tests (see scripts/capture-model-fixture.mjs).
+src/test-fixtures/*.model-output.json

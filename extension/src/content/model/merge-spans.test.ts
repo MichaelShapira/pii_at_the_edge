@@ -88,14 +88,14 @@ describe('expandAwsCredentialSpans', () => {
   });
 
   test('expansion covers credential alphabet including /+=', () => {
-    //        0         1         2         3
-    //        0123456789012345678901234567890123
-    const text = 'secret wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY ok';
-    // Fragment in the middle of the secret
-    const frag = span(20, 22, 'aws_credentials'); // "MD"
+    //        0         1         2         3         4
+    //        0123456789012345678901234567890123456789012345
+    const text = 'secret XXXXXXXXX+XXXXX/XXXXXX=XXXXXXXXXXXXXXXXX ok';
+    // Fragment in the middle of the credential-like run
+    const frag = span(20, 22, 'aws_credentials');
     const expanded = expandAwsCredentialSpans([frag], text);
     expect(expanded[0]?.matched_text).toBe(
-      'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+      'XXXXXXXXX+XXXXX/XXXXXX=XXXXXXXXXXXXXXXXX',
     );
   });
 
@@ -133,12 +133,12 @@ describe('expandAwsCredentialSpans', () => {
 
   test('session token with slashes stays fully covered', () => {
     const text =
-      'bla FwoGZXIvYXdzEJj//////////wEaDEXAMPLE== ok';
+      'bla XXXXXXXXXXXXXXX//////////XXXXXXXXXXX== ok';
     // Model predicts a 3-char fragment inside the slashes.
     const frag = span(25, 28, 'aws_credentials'); // somewhere in "////////"
     const expanded = expandAwsCredentialSpans([frag], text);
     expect(expanded[0]?.matched_text).toBe(
-      'FwoGZXIvYXdzEJj//////////wEaDEXAMPLE==',
+      'XXXXXXXXXXXXXXX//////////XXXXXXXXXXX==',
     );
   });
 

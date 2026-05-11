@@ -64,7 +64,7 @@ SECRET_KEY_HTML_EXTRA = [
     '<pre>[profile staging]\naws_secret_access_key = {cred}</pre>',
     (
         '<pre>[default]\n'
-        'aws_access_key_id     = AKIAIOSFODNN7EXAMPLE\n'
+        'aws_access_key_id     = AKIA_EXAMPLE_ID\n'
         'aws_secret_access_key = {cred}</pre>'
     ),
     '<blockquote>Leaked secret: {cred} — rotating now.</blockquote>',
